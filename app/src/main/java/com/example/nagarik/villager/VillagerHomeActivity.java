@@ -1,17 +1,20 @@
 package com.example.nagarik.villager;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
 
@@ -21,59 +24,109 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.example.nagarik.R;
 import com.example.nagarik.RoleSelectionActivity;
+import com.example.nagarik.databinding.VillagerActivityHomeBinding;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.navigation.NavigationView;
 
 import java.io.InputStream;
 
 public class VillagerHomeActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
 
-    private ChipGroup issueChipGroup;
-    private EditText problemDescriptionEt;
-    private Button submitButton;
-    private ImageView complaintImage;
-    private DrawerLayout drawerLayout;
+    private VillagerActivityHomeBinding binding;
+    private FusedLocationProviderClient fusedLocationClient;
 
     private Uri selectedImageUri = null;
+    private Bitmap currentImageBitmap = null; // Store bitmap for preview
+    private String detectedLocation = "Unknown Location";
 
     public static final String SHARED_PREFS_NAME = "JalSahayakMockDB";
     public static final String KEY_NEW_ISSUE_REPORTED = "newIssueReported";
     public static final String KEY_ISSUE_TYPE = "issueType";
     public static final String KEY_ISSUE_DESCRIPTION = "issueDescription";
     public static final String KEY_IMAGE_URI = "imageUri";
+    public static final String KEY_LOCATION = "issueLocation";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.villager_activity_home);
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
+        binding = VillagerActivityHomeBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
-        drawerLayout = findViewById(R.id.drawer_layout);
-        NavigationView navigationView = findViewById(R.id.nav_view);
-        navigationView.setNavigationItemSelectedListener(this);
+        // Initialize Location Services
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar,
+        setSupportActionBar(binding.toolbar);
+
+        binding.navView.setNavigationItemSelectedListener(this);
+
+        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, binding.drawerLayout, binding.toolbar,
                 R.string.navigation_drawer_open, R.string.navigation_drawer_close);
-        drawerLayout.addDrawerListener(toggle);
+        binding.drawerLayout.addDrawerListener(toggle);
         toggle.syncState();
 
-        issueChipGroup = findViewById(R.id.issue_chip_group);
-        problemDescriptionEt = findViewById(R.id.et_problem_description);
-        submitButton = findViewById(R.id.btn_submit_report);
-        complaintImage = findViewById(R.id.complaint_image);
-        Button selectImageButton = findViewById(R.id.btn_select_image);
+        binding.btnSelectImage.setOnClickListener(v -> openGalleryForImage());
+        binding.btnSubmitReport.setOnClickListener(v -> submitComplaint());
 
-        selectImageButton.setOnClickListener(v -> openGalleryForImage());
-        submitButton.setOnClickListener(v -> submitComplaint());
+        // 💀 Added: Reload Location Logic
+        binding.btnReloadLocation.setOnClickListener(v -> {
+            binding.tvLocation.setText("Refreshing location...");
+            checkLocationPermissionAndFetch();
+        });
+
+        // 💀 Added: Image Preview Logic
+        binding.complaintImage.setOnClickListener(v -> showImagePreviewDialog());
+
+        // Start location fetch immediately
+        checkLocationPermissionAndFetch();
+    }
+
+    private void checkLocationPermissionAndFetch() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fetchLocation();
+        } else {
+            // Request permissions
+            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+    }
+
+    private final ActivityResultLauncher<String> requestPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) {
+                    fetchLocation();
+                } else {
+                    Toast.makeText(this, "Location permission is required to tag the issue.", Toast.LENGTH_SHORT).show();
+                    binding.tvLocation.setText("Location permission denied");
+                }
+            });
+
+    private void fetchLocation() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationClient.getLastLocation()
+                    .addOnSuccessListener(this, new OnSuccessListener<Location>() {
+                        @Override
+                        public void onSuccess(Location location) {
+                            if (location != null) {
+                                // Success!
+                                double lat = location.getLatitude();
+                                double lon = location.getLongitude();
+                                detectedLocation = lat + ", " + lon;
+                                binding.tvLocation.setText("Location: " + String.format("%.4f", lat) + ", " + String.format("%.4f", lon));
+                            } else {
+                                binding.tvLocation.setText("Location not found (Enable GPS)");
+                                detectedLocation = "GPS Unavailable";
+                            }
+                        }
+                    });
+        }
     }
 
     private void openGalleryForImage() {
@@ -98,8 +151,9 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
                             );
 
                             InputStream imageStream = getContentResolver().openInputStream(selectedImageUri);
-                            Bitmap selectedImage = BitmapFactory.decodeStream(imageStream);
-                            complaintImage.setImageBitmap(selectedImage);
+                            currentImageBitmap = BitmapFactory.decodeStream(imageStream); // Save bitmap for preview
+                            binding.complaintImage.setImageBitmap(currentImageBitmap);
+                            binding.tvPreviewHint.setVisibility(View.VISIBLE); // Show hint
                         } catch (Exception e) {
                             Toast.makeText(this, "Could not load image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                             selectedImageUri = null;
@@ -109,11 +163,38 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
             }
     );
 
+    // 💀 Added: Show Full Image Dialog
+    private void showImagePreviewDialog() {
+        if (currentImageBitmap == null) {
+            if(selectedImageUri == null) {
+                // If no image selected, do nothing or prompt
+                Toast.makeText(this, "No image selected to preview.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        // Create a simple layout programmatically for the dialog
+        ImageView fullImageView = new ImageView(this);
+        fullImageView.setImageBitmap(currentImageBitmap);
+        fullImageView.setAdjustViewBounds(true);
+        fullImageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        fullImageView.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        builder.setView(fullImageView);
+        builder.setPositiveButton("Close", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
     private void submitComplaint() {
-        int checkedChipId = issueChipGroup.getCheckedChipId();
+        int checkedChipId = binding.issueChipGroup.getCheckedChipId();
         Chip checkedChip = findViewById(checkedChipId);
         String issueType = checkedChip != null ? checkedChip.getText().toString() : "";
-        String description = problemDescriptionEt.getText().toString().trim();
+        String description = binding.etProblemDescription.getText().toString().trim();
 
         if (checkedChipId == View.NO_ID || description.isEmpty() || selectedImageUri == null) {
             Toast.makeText(this, "Please select an issue, add a photo, and type a description.", Toast.LENGTH_LONG).show();
@@ -127,14 +208,21 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         editor.putString(KEY_ISSUE_TYPE, issueType);
         editor.putString(KEY_ISSUE_DESCRIPTION, description);
         editor.putString(KEY_IMAGE_URI, selectedImageUri.toString());
+        editor.putString(KEY_LOCATION, detectedLocation);
         editor.apply();
 
         showConfirmationDialog();
 
-        issueChipGroup.clearCheck();
-        problemDescriptionEt.setText("");
-        complaintImage.setImageResource(R.drawable.ic_image_placeholder);
+        // Reset fields
+        binding.issueChipGroup.clearCheck();
+        binding.etProblemDescription.setText("");
+        binding.complaintImage.setImageResource(R.drawable.ic_image_placeholder);
+        binding.tvPreviewHint.setVisibility(View.GONE);
         selectedImageUri = null;
+        currentImageBitmap = null;
+
+        // Re-fetch location for next report
+        checkLocationPermissionAndFetch();
     }
 
     private void showConfirmationDialog() {
@@ -160,7 +248,7 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int itemId = item.getItemId();
         if (itemId == R.id.nav_home) {
-            drawerLayout.closeDrawer(GravityCompat.START);
+            binding.drawerLayout.closeDrawer(GravityCompat.START);
         } else if (itemId == R.id.nav_logout) {
             Toast.makeText(this, "Logged Out!", Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(VillagerHomeActivity.this, RoleSelectionActivity.class);
@@ -168,14 +256,14 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
             startActivity(intent);
             finish();
         }
-        drawerLayout.closeDrawer(GravityCompat.START);
+        binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
     }
 
     @Override
     public void onBackPressed() {
-        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
+        if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            binding.drawerLayout.closeDrawer(GravityCompat.START);
         } else {
             super.onBackPressed();
         }

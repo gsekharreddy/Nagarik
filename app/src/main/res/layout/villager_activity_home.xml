@@ -21,7 +21,7 @@
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                android:background="?attr/colorPrimary"
+                android:background="#1E90FF"
                 app:popupTheme="@style/ThemeOverlay.AppCompat.Light" />
 
         </com.google.android.material.appbar.AppBarLayout>
@@ -35,6 +35,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="#F7F8FC"
                 android:padding="16dp">
 
                 <TextView
@@ -47,6 +48,38 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
+                <!-- Location Status Text -->
+                <TextView
+                    android:id="@+id/tv_location"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="Fetching location..."
+                    android:textSize="12sp"
+                    android:textColor="#757575"
+                    android:drawablePadding="4dp"
+                    app:drawableStartCompat="@drawable/ic_check_icon"
+                    app:drawableTint="#1E90FF"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/btn_reload_location"
+                    app:layout_constraintTop_toBottomOf="@id/tv_title" />
+
+                <!-- 💀 Added: Reload Location Button -->
+                <TextView
+                    android:id="@+id/btn_reload_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Reload"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#1E90FF"
+                    android:padding="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBaseline_toBaselineOf="@id/tv_location" />
+
                 <TextView
                     android:id="@+id/tv_select_issue"
                     android:layout_width="wrap_content"
@@ -55,7 +88,7 @@
                     android:text="Select Issue Type"
                     android:textSize="16sp"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/tv_title" />
+                    app:layout_constraintTop_toBottomOf="@id/tv_location" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/issue_chip_group"
@@ -117,9 +150,23 @@
                     android:layout_marginTop="16dp"
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_image_placeholder"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/et_problem_description" />
+
+                <TextView
+                    android:id="@+id/tv_preview_hint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tap image to preview"
+                    android:textSize="10sp"
+                    android:textColor="#757575"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="@id/complaint_image"
+                    app:layout_constraintTop_toBottomOf="@id/complaint_image" />
 
                 <Button
                     android:id="@+id/btn_select_image"
@@ -127,11 +174,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Upload Photo"
-                    android:backgroundTint="#1E90FF"
+                    app:backgroundTint="#1E90FF"
                     app:icon="@drawable/ic_camera"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/complaint_image" />
+                    app:layout_constraintTop_toBottomOf="@id/tv_preview_hint" />
 
                 <Button
                     android:id="@+id/btn_submit_report"
@@ -139,6 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
                     android:background="@drawable/custom_button_background"
+                    app:backgroundTint="#FFA500"
                     android:text="Submit Report"
                     android:textColor="#FFFFFF"
                     app:layout_constraintBottom_toBottomOf="parent"
