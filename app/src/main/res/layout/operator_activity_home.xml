@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="#F7F8FC"
     tools:context=".operator.OperatorHomeActivity">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -37,6 +37,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/tv_operator_dashboard_title" />
 
+        <!-- Weather / Daily Report Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/card_weather_report"
             android:layout_width="0dp"
@@ -81,13 +82,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="SUBMIT TODAY'S REPORT"
-                    android:backgroundTint="@color/real_dark_blue"
-                    android:textColor="@color/white"
+                    android:backgroundTint="#00008B"
+                    android:textColor="@android:color/white"
                     app:layout_constraintTop_toBottomOf="@+id/tv_weather_temp" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </androidx.cardview.widget.CardView>
 
+        <!-- Metrics Grid -->
         <LinearLayout
             android:id="@+id/metrics_grid"
             android:layout_width="0dp"
@@ -99,6 +101,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/card_weather_report">
 
+            <!-- Row 1 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -172,6 +175,7 @@
                 </androidx.cardview.widget.CardView>
             </LinearLayout>
 
+            <!-- Row 2 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -246,256 +250,38 @@
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/issue_header"
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/tv_tasks_header"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginHorizontal="24dp"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="24dp"
+            android:text="Your Assigned Tasks"
+            android:textSize="18sp"
+            android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/metrics_grid">
+            app:layout_constraintTop_toBottomOf="@id/metrics_grid" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Your Assigned Issues (3)"
-                android:textColor="@color/black"
-                android:textSize="18sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="View All"
-                android:textColor="@color/real_dark_blue"
-                android:textSize="14sp"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/issues_container"
-            android:layout_width="0dp"
+        <!-- 💀 Replaced ScrollView content with RecyclerView -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_issues"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="24dp"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            app:layout_constraintStart_toStartOf="parent"
+            android:layout_marginTop="16dp"
+            android:layout_marginHorizontal="16dp"
+            android:nestedScrollingEnabled="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_tasks_header"
+            tools:listitem="@layout/item_admin_issue" />
+
+        <ProgressBar
+            android:id="@+id/progress_bar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/issue_header">
-
-            <androidx.cardview.widget.CardView
-                android:id="@+id/new_issue_card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="4dp"
-                android:layout_marginBottom="12dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="12dp"
-                    android:background="#FFF9C4"> <ImageView
-                    android:id="@+id/new_issue_image"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_launcher_foreground"
-                    android:contentDescription="Issue Image"
-                    android:layout_marginEnd="12dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tv_issue_type"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Pipeline Leak"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/black"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Location: Near Temple, Gobindanagar"
-                            android:textSize="14sp"
-                            android:textColor="@android:color/darker_gray"/>
-
-                        <TextView
-                            android:id="@+id/tv_issue_status"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Status: NEW REPORT"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:textColor="#D84315"/>
-
-                    </LinearLayout>
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingVertical="12dp">
-                <ImageView
-                    android:id="@+id/icon1"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/sample_image_1"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    android:contentDescription="Issue Icon" />
-
-                <TextView
-                    android:id="@+id/title1"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Main Pipeline Leak Detected"
-                    android:textColor="@color/black"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view1"
-                    app:layout_constraintStart_toEndOf="@+id/icon1"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Near High School | Assigned: 1h ago"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view1"
-                    app:layout_constraintStart_toEndOf="@+id/icon1"
-                    app:layout_constraintTop_toBottomOf="@+id/title1" />
-
-                <Button
-                    android:id="@+id/btn_view1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="View"
-                    android:backgroundTint="@color/real_light_blue"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"/>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingVertical="12dp">
-
-                <ImageView
-                    android:id="@+id/icon2"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/sample_image_2"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    android:contentDescription="Issue Icon" />
-
-                <TextView
-                    android:id="@+id/title2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Pump Motor Overheating"
-                    android:textColor="@color/black"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view2"
-                    app:layout_constraintStart_toEndOf="@+id/icon2"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Community Hall Pump | Assigned: 1d ago"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view2"
-                    app:layout_constraintStart_toEndOf="@+id/icon2"
-                    app:layout_constraintTop_toBottomOf="@+id/title2" />
-
-                <Button
-                    android:id="@+id/btn_view2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="View"
-                    android:backgroundTint="@color/real_light_blue"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"/>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingVertical="12dp">
-
-                <ImageView
-                    android:id="@+id/icon3"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/sample_image_3"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    android:contentDescription="Issue Icon" />
-
-                <TextView
-                    android:id="@+id/title3"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Check Tank Chlorine Level"
-                    android:textColor="@color/black"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view3"
-                    app:layout_constraintStart_toEndOf="@+id/icon3"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Overhead Tank | Assigned: 2d ago"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toStartOf="@+id/btn_view3"
-                    app:layout_constraintStart_toEndOf="@+id/icon3"
-                    app:layout_constraintTop_toBottomOf="@+id/title3" />
-
-                <Button
-                    android:id="@+id/btn_view3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="View"
-                    android:backgroundTint="@color/real_light_blue"
-                    android:textSize="12sp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"/>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-        </LinearLayout>
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

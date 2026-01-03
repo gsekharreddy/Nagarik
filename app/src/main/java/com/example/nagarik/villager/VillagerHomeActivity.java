@@ -1,21 +1,22 @@
 package com.example.nagarik.villager;
 
 import android.Manifest;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -27,32 +28,35 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 
+import com.cloudinary.android.MediaManager;
+import com.cloudinary.android.callback.ErrorInfo;
+import com.cloudinary.android.callback.UploadCallback;
+import com.example.nagarik.BuildConfig;
 import com.example.nagarik.R;
 import com.example.nagarik.RoleSelectionActivity;
 import com.example.nagarik.databinding.VillagerActivityHomeBinding;
+import com.example.nagarik.model.Issue;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.navigation.NavigationView;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 public class VillagerHomeActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
 
     private VillagerActivityHomeBinding binding;
     private FusedLocationProviderClient fusedLocationClient;
+    private DatabaseReference mDatabase;
 
     private Uri selectedImageUri = null;
-    private Bitmap currentImageBitmap = null; // Store bitmap for preview
+    private Bitmap currentImageBitmap = null;
     private String detectedLocation = "Unknown Location";
-
-    public static final String SHARED_PREFS_NAME = "JalSahayakMockDB";
-    public static final String KEY_NEW_ISSUE_REPORTED = "newIssueReported";
-    public static final String KEY_ISSUE_TYPE = "issueType";
-    public static final String KEY_ISSUE_DESCRIPTION = "issueDescription";
-    public static final String KEY_IMAGE_URI = "imageUri";
-    public static final String KEY_LOCATION = "issueLocation";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,11 +65,13 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         binding = VillagerActivityHomeBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Initialize Location Services
+// Replace with YOUR actual URL from the console
+        mDatabase = FirebaseDatabase.getInstance("https://nagarik-3b443-default-rtdb.firebaseio.com/").getReference("issues");
+        initConfig();
+
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
         setSupportActionBar(binding.toolbar);
-
         binding.navView.setNavigationItemSelectedListener(this);
 
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, binding.drawerLayout, binding.toolbar,
@@ -76,24 +82,32 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         binding.btnSelectImage.setOnClickListener(v -> openGalleryForImage());
         binding.btnSubmitReport.setOnClickListener(v -> submitComplaint());
 
-        // 💀 Added: Reload Location Logic
         binding.btnReloadLocation.setOnClickListener(v -> {
             binding.tvLocation.setText("Refreshing location...");
             checkLocationPermissionAndFetch();
         });
 
-        // 💀 Added: Image Preview Logic
         binding.complaintImage.setOnClickListener(v -> showImagePreviewDialog());
 
-        // Start location fetch immediately
         checkLocationPermissionAndFetch();
+    }
+
+    private void initConfig() {
+        Map config = new HashMap();
+        config.put("cloud_name", BuildConfig.CLOUDINARY_CLOUD_NAME);
+        config.put("api_key", BuildConfig.CLOUDINARY_API_KEY);
+        config.put("api_secret", BuildConfig.CLOUDINARY_API_SECRET);
+        try {
+            MediaManager.init(this, config);
+        } catch (IllegalStateException e) {
+            // Already initialized
+        }
     }
 
     private void checkLocationPermissionAndFetch() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             fetchLocation();
         } else {
-            // Request permissions
             requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
         }
     }
@@ -103,7 +117,7 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
                 if (isGranted) {
                     fetchLocation();
                 } else {
-                    Toast.makeText(this, "Location permission is required to tag the issue.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Location permission is required.", Toast.LENGTH_SHORT).show();
                     binding.tvLocation.setText("Location permission denied");
                 }
             });
@@ -115,14 +129,12 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
                         @Override
                         public void onSuccess(Location location) {
                             if (location != null) {
-                                // Success!
                                 double lat = location.getLatitude();
                                 double lon = location.getLongitude();
                                 detectedLocation = lat + ", " + lon;
                                 binding.tvLocation.setText("Location: " + String.format("%.4f", lat) + ", " + String.format("%.4f", lon));
                             } else {
                                 binding.tvLocation.setText("Location not found (Enable GPS)");
-                                detectedLocation = "GPS Unavailable";
                             }
                         }
                     });
@@ -149,32 +161,21 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
                                     selectedImageUri,
                                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                             );
-
                             InputStream imageStream = getContentResolver().openInputStream(selectedImageUri);
-                            currentImageBitmap = BitmapFactory.decodeStream(imageStream); // Save bitmap for preview
+                            currentImageBitmap = BitmapFactory.decodeStream(imageStream);
                             binding.complaintImage.setImageBitmap(currentImageBitmap);
-                            binding.tvPreviewHint.setVisibility(View.VISIBLE); // Show hint
+                            binding.tvPreviewHint.setVisibility(View.VISIBLE);
                         } catch (Exception e) {
                             Toast.makeText(this, "Could not load image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                            selectedImageUri = null;
                         }
                     }
                 }
             }
     );
 
-    // 💀 Added: Show Full Image Dialog
     private void showImagePreviewDialog() {
-        if (currentImageBitmap == null) {
-            if(selectedImageUri == null) {
-                // If no image selected, do nothing or prompt
-                Toast.makeText(this, "No image selected to preview.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
-
+        if (currentImageBitmap == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        // Create a simple layout programmatically for the dialog
         ImageView fullImageView = new ImageView(this);
         fullImageView.setImageBitmap(currentImageBitmap);
         fullImageView.setAdjustViewBounds(true);
@@ -182,12 +183,9 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         fullImageView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-
         builder.setView(fullImageView);
         builder.setPositiveButton("Close", (dialog, which) -> dialog.dismiss());
-
-        AlertDialog dialog = builder.create();
-        dialog.show();
+        builder.create().show();
     }
 
     private void submitComplaint() {
@@ -196,32 +194,122 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         String issueType = checkedChip != null ? checkedChip.getText().toString() : "";
         String description = binding.etProblemDescription.getText().toString().trim();
 
-        if (checkedChipId == View.NO_ID || description.isEmpty() || selectedImageUri == null) {
-            Toast.makeText(this, "Please select an issue, add a photo, and type a description.", Toast.LENGTH_LONG).show();
+        if (checkedChipId == View.NO_ID || description.isEmpty()) {
+            Toast.makeText(this, "Please select an issue type and description.", Toast.LENGTH_LONG).show();
             return;
         }
 
-        SharedPreferences sharedPref = getSharedPreferences(SHARED_PREFS_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPref.edit();
+        binding.btnSubmitReport.setEnabled(false);
+        binding.btnSubmitReport.setText("Uploading...");
 
-        editor.putBoolean(KEY_NEW_ISSUE_REPORTED, true);
-        editor.putString(KEY_ISSUE_TYPE, issueType);
-        editor.putString(KEY_ISSUE_DESCRIPTION, description);
-        editor.putString(KEY_IMAGE_URI, selectedImageUri.toString());
-        editor.putString(KEY_LOCATION, detectedLocation);
-        editor.apply();
+        // Show Progress UI
+        binding.uploadProgressBar.setVisibility(View.VISIBLE);
+        binding.tvUploadStatus.setVisibility(View.VISIBLE);
+        binding.uploadProgressBar.setProgress(0);
+        binding.tvUploadStatus.setText("Starting upload...");
 
-        showConfirmationDialog();
+        if (selectedImageUri != null) {
+            // Use unsigned upload preset 'ml_default' if configured, or remove option if using signed
+            MediaManager.get().upload(selectedImageUri)
+                    .option("resource_type", "image")
+                    .callback(new UploadCallback() {
+                        @Override
+                        public void onStart(String requestId) {
+                            runOnUiThread(() -> binding.tvUploadStatus.setText("Upload started..."));
+                        }
 
-        // Reset fields
+                        @Override
+                        public void onProgress(String requestId, long bytes, long totalBytes) {
+                            int progress = (int) ((bytes * 100) / totalBytes);
+                            runOnUiThread(() -> {
+                                binding.uploadProgressBar.setProgress(progress);
+                                binding.tvUploadStatus.setText("Uploading... " + progress + "%");
+                            });
+                        }
+
+                        @Override
+                        public void onSuccess(String requestId, Map resultData) {
+                            String imageUrl = (String) resultData.get("secure_url");
+                            Log.d("Cloudinary", "Upload success. URL: " + imageUrl);
+
+                            // Ensure this runs on UI thread or handles background logic correctly
+                            // Since saveIssueToFirebase uses UI elements in its callback, we call it directly here.
+                            // However, the Firebase call is async itself.
+                            runOnUiThread(() -> {
+                                binding.tvUploadStatus.setText("Image uploaded! Saving report...");
+                                saveIssueToFirebase(issueType, description, imageUrl);
+                            });
+                        }
+
+                        @Override
+                        public void onError(String requestId, ErrorInfo errorInfo) {
+                            Log.e("Cloudinary", "Upload failed: " + errorInfo.getDescription());
+                            runOnUiThread(() -> {
+                                binding.btnSubmitReport.setEnabled(true);
+                                binding.btnSubmitReport.setText("Submit Report");
+                                binding.uploadProgressBar.setVisibility(View.GONE);
+                                binding.tvUploadStatus.setVisibility(View.GONE);
+                                Toast.makeText(VillagerHomeActivity.this, "Image Upload Failed: " + errorInfo.getDescription(), Toast.LENGTH_LONG).show();
+                            });
+                        }
+
+                        @Override
+                        public void onReschedule(String requestId, ErrorInfo errorInfo) {
+                            // Handle reschedule
+                        }
+                    }).dispatch();
+        } else {
+            saveIssueToFirebase(issueType, description, null);
+        }
+    }
+
+    private void saveIssueToFirebase(String type, String desc, String imageUrl) {
+        String issueId = mDatabase.push().getKey();
+        Issue newIssue = new Issue(issueId, type, desc, detectedLocation, System.currentTimeMillis());
+        newIssue.imageUri = imageUrl;
+
+        if (issueId != null) {
+            // 💀 Added: Detailed logging and error handling for Firebase failure
+            mDatabase.child(issueId).setValue(newIssue)
+                    .addOnSuccessListener(aVoid -> {
+                        runOnUiThread(() -> {
+                            binding.btnSubmitReport.setEnabled(true);
+                            binding.btnSubmitReport.setText("Submit Report");
+                            binding.uploadProgressBar.setVisibility(View.GONE);
+                            binding.tvUploadStatus.setVisibility(View.GONE);
+                            showConfirmationDialog();
+                            resetForm();
+                        });
+                    })
+                    .addOnFailureListener(e -> {
+                        // 💀 Capture specific Firebase error
+                        Log.e("Firebase", "Failed to save issue: " + e.getMessage());
+                        runOnUiThread(() -> {
+                            binding.btnSubmitReport.setEnabled(true);
+                            binding.btnSubmitReport.setText("Submit Report");
+                            binding.uploadProgressBar.setVisibility(View.GONE);
+                            binding.tvUploadStatus.setVisibility(View.GONE);
+                            Toast.makeText(VillagerHomeActivity.this, "Database Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
+                    });
+        } else {
+            runOnUiThread(() -> {
+                binding.btnSubmitReport.setEnabled(true);
+                binding.btnSubmitReport.setText("Submit Report");
+                binding.uploadProgressBar.setVisibility(View.GONE);
+                binding.tvUploadStatus.setVisibility(View.GONE);
+                Toast.makeText(VillagerHomeActivity.this, "System error: Could not generate report ID.", Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    private void resetForm() {
         binding.issueChipGroup.clearCheck();
         binding.etProblemDescription.setText("");
         binding.complaintImage.setImageResource(R.drawable.ic_image_placeholder);
         binding.tvPreviewHint.setVisibility(View.GONE);
         selectedImageUri = null;
         currentImageBitmap = null;
-
-        // Re-fetch location for next report
         checkLocationPermissionAndFetch();
     }
 
@@ -229,43 +317,19 @@ public class VillagerHomeActivity extends AppCompatActivity implements Navigatio
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_submission_success, null);
         builder.setView(dialogView);
-
         AlertDialog dialog = builder.create();
-
-        Button okButton = dialogView.findViewById(R.id.btn_ok);
-        okButton.setOnClickListener(v -> {
-            dialog.dismiss();
-        });
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
+        dialogView.findViewById(R.id.btn_ok).setOnClickListener(v -> dialog.dismiss());
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();
     }
 
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-        int itemId = item.getItemId();
-        if (itemId == R.id.nav_home) {
-            binding.drawerLayout.closeDrawer(GravityCompat.START);
-        } else if (itemId == R.id.nav_logout) {
-            Toast.makeText(this, "Logged Out!", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(VillagerHomeActivity.this, RoleSelectionActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+        if (item.getItemId() == R.id.nav_logout) {
+            startActivity(new Intent(this, RoleSelectionActivity.class));
             finish();
         }
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            binding.drawerLayout.closeDrawer(GravityCompat.START);
-        } else {
-            super.onBackPressed();
-        }
     }
 }

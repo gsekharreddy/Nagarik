@@ -65,7 +65,6 @@
                     app:layout_constraintEnd_toStartOf="@+id/btn_reload_location"
                     app:layout_constraintTop_toBottomOf="@id/tv_title" />
 
-                <!-- 💀 Added: Reload Location Button -->
                 <TextView
                     android:id="@+id/btn_reload_location"
                     android:layout_width="wrap_content"
@@ -180,6 +179,34 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tv_preview_hint" />
 
+                <!-- 💀 Added: Upload Progress Bar -->
+                <ProgressBar
+                    android:id="@+id/upload_progress_bar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:visibility="gone"
+                    android:indeterminate="false"
+                    android:max="100"
+                    app:layout_constraintBottom_toTopOf="@+id/btn_submit_report"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/btn_select_image" />
+
+                <TextView
+                    android:id="@+id/tv_upload_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Uploading... 0%"
+                    android:textSize="12sp"
+                    android:textColor="#757575"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/upload_progress_bar" />
+
+
                 <Button
                     android:id="@+id/btn_submit_report"
                     android:layout_width="match_parent"
@@ -192,7 +219,7 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/btn_select_image" />
+                    app:layout_constraintTop_toBottomOf="@id/tv_upload_status" /> <!-- Changed constraint -->
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </ScrollView>

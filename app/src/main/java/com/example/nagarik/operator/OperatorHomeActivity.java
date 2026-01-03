@@ -1,175 +1,107 @@
 package com.example.nagarik.operator;
 
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.nagarik.R;
-import com.example.nagarik.villager.VillagerHomeActivity;
+import com.example.nagarik.RoleSelectionActivity;
+import com.example.nagarik.model.Issue;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
-import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OperatorHomeActivity extends AppCompatActivity {
 
-    private CardView newIssueCard;
-    private TextView tvIssueType, tvIssueStatus;
-    private ImageView newIssueImage;
-
-    // Use the same keys as the Villager activity
-    public static final String SHARED_PREFS_NAME = VillagerHomeActivity.SHARED_PREFS_NAME;
-    public static final String KEY_NEW_ISSUE_REPORTED = VillagerHomeActivity.KEY_NEW_ISSUE_REPORTED;
-    public static final String KEY_ISSUE_TYPE = VillagerHomeActivity.KEY_ISSUE_TYPE;
-    public static final String KEY_ISSUE_DESCRIPTION = VillagerHomeActivity.KEY_ISSUE_DESCRIPTION;
-    public static final String KEY_IMAGE_URI = VillagerHomeActivity.KEY_IMAGE_URI;
+    private RecyclerView recyclerView;
+    private OperatorTaskAdapter adapter;
+    private List<Issue> issueList;
+    private DatabaseReference mDatabase;
+    private View progressBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.operator_activity_home);
 
-        newIssueCard = findViewById(R.id.new_issue_card);
-        tvIssueType = findViewById(R.id.tv_issue_type);
-        tvIssueStatus = findViewById(R.id.tv_issue_status);
+        mDatabase = FirebaseDatabase.getInstance().getReference("issues");
 
-        // Find the ImageView within the CardView.
-        // Check if the card view is present before finding the image inside it.
-        if (newIssueCard != null) {
-            newIssueImage = newIssueCard.findViewById(R.id.new_issue_image);
-        }
-    }
+        recyclerView = findViewById(R.id.rv_issues);
+        progressBar = findViewById(R.id.progress_bar);
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        checkForNewIssue();
-    }
+        if (recyclerView != null) {
+            recyclerView.setLayoutManager(new LinearLayoutManager(this));
+            issueList = new ArrayList<>();
 
-    private void checkForNewIssue() {
-        SharedPreferences sharedPref = getSharedPreferences(SHARED_PREFS_NAME, Context.MODE_PRIVATE);
-        boolean isNewIssue = sharedPref.getBoolean(KEY_NEW_ISSUE_REPORTED, false);
-
-        if (isNewIssue) {
-            String issueType = sharedPref.getString(KEY_ISSUE_TYPE, "Water Problem");
-            String issueDescription = sharedPref.getString(KEY_ISSUE_DESCRIPTION, "A new issue has been reported.");
-            String imageUriString = sharedPref.getString(KEY_IMAGE_URI, null);
-            Uri imageUri = imageUriString != null ? Uri.parse(imageUriString) : null;
-
-            showNewIssueDialog(issueType, issueDescription, imageUri);
-        }
-    }
-
-    private void showNewIssueDialog(String issueType, String issueDescription, Uri imageUri) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_new_issue_notification, null);
-        builder.setView(dialogView);
-        builder.setCancelable(false);
-
-        TextView typeText = dialogView.findViewById(R.id.dialog_issue_type);
-        TextView descText = dialogView.findViewById(R.id.dialog_issue_description);
-        ImageView issueImage = dialogView.findViewById(R.id.dialog_issue_image);
-        Button btnDismiss = dialogView.findViewById(R.id.btn_dialog_dismiss);
-        Button btnViewDetails = dialogView.findViewById(R.id.btn_dialog_view);
-
-        typeText.setText(issueType);
-        descText.setText(issueDescription.substring(0, Math.min(issueDescription.length(), 100)) + "...");
-
-        // --- CORE FIX: Robust URI handling ---
-        boolean uriAccessSuccessful = false;
-        if (imageUri != null) {
-            try {
-                // 1. Attempt to re-take the persistent permission (the crash location).
-                getContentResolver().takePersistableUriPermission(
-                        imageUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                );
-
-                // 2. Safely check if we can open an InputStream after taking permission.
-                try (InputStream is = getContentResolver().openInputStream(imageUri)) {
-                    if (is != null) {
-                        issueImage.setImageURI(imageUri);
-                        uriAccessSuccessful = true;
-                    }
-                } catch (Exception streamException) {
-                    // Stream access failed, permission likely revoked.
-                    Log.e("OperatorHomeActivity", "Stream access failed for URI: " + imageUri, streamException);
+            //   Updated Adapter initialization with both callbacks
+            adapter = new OperatorTaskAdapter(issueList, new OperatorTaskAdapter.OnTaskActionListener() {
+                @Override
+                public void onResolve(Issue issue) {
+                    markTaskResolved(issue);
                 }
-            } catch (SecurityException e) {
-                // 3. This catches the FATAL EXCEPTION you were getting.
-                Log.e("OperatorHomeActivity", "FATAL SecurityException prevented on persistable grant: " + imageUri, e);
-            }
-        }
 
-        if (!uriAccessSuccessful) {
-            // If any part of URI loading or permission failed, use the safe placeholder.
-            issueImage.setImageResource(R.drawable.ic_image_placeholder);
-        }
-        // --- END CORE FIX ---
-
-        AlertDialog dialog = builder.create();
-
-        View.OnClickListener dismissListener = v -> {
-            updateAssignedIssuesList(issueType, imageUri);
-            clearNewIssueFlag();
-            dialog.dismiss();
-        };
-
-        btnDismiss.setOnClickListener(dismissListener);
-        btnViewDetails.setOnClickListener(dismissListener);
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        dialog.show();
-    }
-
-    private void updateAssignedIssuesList(String issueType, Uri imageUri) {
-        if (newIssueCard != null) {
-            newIssueCard.setVisibility(View.VISIBLE);
-            tvIssueType.setText(issueType);
-            tvIssueStatus.setText("Status: NEW REPORT");
-        }
-
-        // --- CORE FIX: Apply same robust check to the list item image ---
-        boolean uriAccessSuccessful = false;
-        if (imageUri != null && newIssueImage != null) {
-            try {
-                // Check if we can open the stream, which implies we have permission.
-                try (InputStream is = getContentResolver().openInputStream(imageUri)) {
-                    if (is != null) {
-                        newIssueImage.setImageURI(imageUri);
-                        uriAccessSuccessful = true;
-                    }
-                } catch (Exception streamException) {
-                    // Ignore stream exception, use placeholder
+                @Override
+                public void onReschedule(Issue issue) {
+                    // For now, just show a toast. You can implement complex logic later.
+                    Toast.makeText(OperatorHomeActivity.this, "Reschedule request sent to Admin.", Toast.LENGTH_SHORT).show();
                 }
-            } catch (Exception e) {
-                // Ignore general exception, use placeholder
-            }
+            });
+
+            recyclerView.setAdapter(adapter);
         }
 
-        if (!uriAccessSuccessful && newIssueImage != null) {
-            newIssueImage.setImageResource(R.drawable.ic_image_placeholder);
-        }
-        // --- END CORE FIX ---
+        fetchAssignedTasks();
     }
 
-    private void clearNewIssueFlag() {
-        SharedPreferences sharedPref = getSharedPreferences(SHARED_PREFS_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPref.edit();
-        editor.putBoolean(KEY_NEW_ISSUE_REPORTED, false);
-        editor.apply();
+    private void fetchAssignedTasks() {
+        mDatabase.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (issueList != null) {
+                    issueList.clear();
+                    for (DataSnapshot data : snapshot.getChildren()) {
+                        Issue issue = data.getValue(Issue.class);
+                        if (issue != null && "Assigned".equals(issue.status)) {
+                            issueList.add(issue);
+                        }
+                    }
+                    if (adapter != null) adapter.notifyDataSetChanged();
+                }
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(OperatorHomeActivity.this, "Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void markTaskResolved(Issue issue) {
+        DatabaseReference issueRef = mDatabase.child(issue.issueId);
+        issueRef.child("status").setValue("Resolved")
+                .addOnSuccessListener(aVoid -> Toast.makeText(this, "Great job! Task marked resolved.", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(this, "Failed to update task.", Toast.LENGTH_SHORT).show());
+    }
+
+    public void onLogoutClick(View view) {
+        FirebaseAuth.getInstance().signOut();
+        Intent intent = new Intent(this, RoleSelectionActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }
