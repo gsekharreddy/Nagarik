@@ -1,0 +1,43 @@
+/* View-specific styles */
+.dashboard .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.dashboard .main-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.dashboard .chart-section {
+  grid-column: span 2;
+}
+
+.dashboard .alerts-section {
+  grid-column: span 1;
+}
+
+@media (min-width: 1024px) {
+  .dashboard .main-split {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .dashboard .chart-section {
+    grid-column: span 1;
+  }
+
+  .dashboard .alerts-section {
+    grid-column: span 1;
+  }
+}
+
+.operators .table-container {
+  padding-bottom: 8rem;
+}
+
+.reports .table-container {
+  padding-bottom: 8rem;
+}
