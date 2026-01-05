@@ -199,3 +199,52 @@ export function loadOperatorsView(container, isConnected = false) {
 
   container._cleanup = cleanup;
 }
+
+export default function showOperatorsDialog() {
+  // Remove any existing modal
+  const old = document.getElementById("operators-modal");
+  if (old) old.remove();
+
+  // Mocked operator data (same as Android)
+  const operators = [
+    { name: "Ashok Kumar (OP001)", assignedTasks: 3, isActive: true, status: "BUSY" },
+    { name: "Sunita Sharma (OP002)", assignedTasks: 0, isActive: true, status: "IDLE" },
+    { name: "Manoj Singh (OP003)", assignedTasks: 1, isActive: false, status: "OFFLINE" },
+    { name: "Preeti Das (OP004)", assignedTasks: 0, isActive: true, status: "IDLE" }
+  ];
+
+  // Modal HTML
+  const modal = document.createElement("div");
+  modal.id = "operators-modal";
+  modal.className = "modal";
+  modal.style.display = "block";
+  modal.innerHTML = `
+    <div class="modal-content" style="max-width:400px;margin:10% auto;padding:2rem;position:relative;background:#fff;border-radius:8px;">
+      <span id="close-operators-modal" class="close" style="position:absolute;top:10px;right:18px;font-size:2rem;cursor:pointer;">&times;</span>
+      <h3>Operators</h3>
+      <div id="operators-list">
+        ${operators.map(op => `
+          <div class="operator-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+            <div>
+              <div style="font-weight:bold;">${op.name}</div>
+              <div style="font-size:0.95em;">Assigned: ${op.assignedTasks} tasks</div>
+            </div>
+            <span style="
+              padding:0.3em 0.8em;
+              border-radius:12px;
+              color:#fff;
+              background:${op.isActive ? (op.assignedTasks === 0 ? '#4CAF50' : '#FF9800') : '#9E9E9E'};
+              font-size:0.95em;
+            ">${op.status}</span>
+          </div>
+        `).join("")}
+      </div>
+      <button id="close-operators-btn" style="margin-top:1rem;padding:0.6em 1.5em;border:none;background:#1e88e5;color:#fff;border-radius:4px;cursor:pointer;">CLOSE</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Close handlers
+  document.getElementById("close-operators-modal").onclick =
+    document.getElementById("close-operators-btn").onclick = () => modal.remove();
+}

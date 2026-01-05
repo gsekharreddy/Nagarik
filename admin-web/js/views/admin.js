@@ -1,5 +1,10 @@
 // admin.js - Admin settings view
 import { showConnectionError } from '../services/connectionStatus.js';
+// Use Firebase objects from window (set in index.html)
+const db = window.firebaseDb;
+const ref = window.firebaseRef;
+const onValue = window.firebaseOnValue;
+const update = window.firebaseUpdate;
 
 export function loadAdminView(container, isConnected = false) {
   container.innerHTML = '';
@@ -89,6 +94,72 @@ export function loadAdminView(container, isConnected = false) {
   container.appendChild(header);
   container.appendChild(settingsGrid);
   container.appendChild(actions);
+
+  // Fetch issues from /issues (newest first)
+  const issuesRef = ref(db, "issues");
+  onValue(issuesRef, (snapshot) => {
+    const issues = [];
+    snapshot.forEach(child => {
+      const issue = child.val();
+      issue.issueId = child.key;
+      issues.unshift(issue); // newest first
+    });
+    renderIssues(issues);
+  });
+
+  function renderIssues(issues) {
+    const list = document.getElementById("issues-list");
+    list.innerHTML = issues.map(issue => `
+      <div class="issue-card">
+        <div><b>Type:</b> ${issue.type || ""}</div>
+        <div><b>Description:</b> ${issue.description || ""}</div>
+        <div><b>Location:</b> ${issue.location || ""}</div>
+        <div><b>Status:</b> 
+          ${issue.status === "Pending" ? 
+            `<span style="color:#e53935;">Pending</span>` : 
+            `<span style="color:#43a047;">Assigned to ${issue.assignedTo || ""}</span>`
+          }
+        </div>
+        <div>
+          <img src="${issue.imageUri || 'https://via.placeholder.com/100x80?text=No+Image'}" class="issue-img" style="max-width:100px;cursor:pointer;" data-img="${issue.imageUri || ''}" />
+        </div>
+        ${issue.status === "Pending" ? `
+          <button class="assign-btn" data-id="${issue.issueId}" data-dept="Sanitation">Assign to Sanitation</button>
+          <button class="assign-btn" data-id="${issue.issueId}" data-dept="Electrical">Assign to Electrical</button>
+        ` : ""}
+      </div>
+    `).join("");
+
+    // Assign button listeners
+    list.querySelectorAll(".assign-btn").forEach(btn => {
+      btn.onclick = () => {
+        const issueId = btn.getAttribute("data-id");
+        const dept = btn.getAttribute("data-dept");
+        update(ref(db, `issues/${issueId}`), {
+          status: "Assigned",
+          assignedTo: dept
+        });
+      };
+    });
+
+    // Image modal
+    list.querySelectorAll(".issue-img").forEach(img => {
+      img.onclick = () => {
+        const modal = document.getElementById("image-modal");
+        const modalImg = document.getElementById("modal-img");
+        modalImg.src = img.getAttribute("data-img") || img.src;
+        modal.style.display = "block";
+      };
+    });
+    document.getElementById("close-modal").onclick = () => {
+      document.getElementById("image-modal").style.display = "none";
+    };
+  }
+
+  // Manage Users dialog (mocked)
+  document.getElementById("manage-users-btn").onclick = () => {
+    import("./operators.js").then(mod => mod.default());
+  };
 }
 
 function createSettingsCard(title, settings) {

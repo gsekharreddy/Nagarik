@@ -1,5 +1,7 @@
 // header.js - Header component
 import { createIcon } from '../utils/icons.js';
+import { auth } from "../services/firebase.js";
+import { signOut } from "firebase/auth";
 
 export function createHeader(router) {
   const header = document.createElement('header');
@@ -62,10 +64,16 @@ export function createHeader(router) {
   generateBtn.className = 'generate-btn';
   generateBtn.textContent = 'Generate Report';
 
+  const logoutBtn = document.createElement('button');
+  logoutBtn.id = 'logout-btn';
+  logoutBtn.textContent = 'Logout';
+  logoutBtn.addEventListener('click', () => signOut(auth));
+
   right.appendChild(search);
   right.appendChild(notificationBtn);
   right.appendChild(divider);
   right.appendChild(generateBtn);
+  right.appendChild(logoutBtn);
 
   header.appendChild(left);
   header.appendChild(right);

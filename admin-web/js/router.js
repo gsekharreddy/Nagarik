@@ -1,9 +1,11 @@
 // router.js - Hash-based routing
+import { auth } from "./services/firebase.js";
 import { loadDashboardView } from './views/dashboard.js';
 import { loadOperatorsView } from './views/operators.js';
 import { loadReportsView } from './views/reports.js';
 import { loadAdminView } from './views/admin.js';
 import { loadSettingsView } from './views/settings.js';
+import renderLogin from "./views/login.js";
 
 export function initializeRouter(container, isConnected = false) {
   const routes = {
@@ -76,3 +78,20 @@ export function initializeRouter(container, isConnected = false) {
     routes: Object.keys(routes)
   };
 }
+
+function renderApp() {
+  const container = document.getElementById("app");
+  if (!auth.currentUser) {
+    renderLogin(container, () => renderApp());
+    return;
+  }
+  // Example: render dashboard by default, or use your routing logic
+  loadDashboardView(container);
+  // ...add your sidebar/header logic here...
+}
+
+auth.onAuthStateChanged(() => {
+  renderApp();
+});
+
+window.addEventListener("DOMContentLoaded", renderApp);

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "506414049954",
+    "firebase_url": "https://nagarik-3b443-default-rtdb.firebaseio.com",
+    "project_id": "nagarik-3b443",
+    "storage_bucket": "nagarik-3b443.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:506414049954:android:78438160fe10095e2a85fb",
+        "android_client_info": {
+          "package_name": "com.example.nagarik"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwsl70Q8pAXKWsok3TM4du6E19SwYHmRo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
