@@ -1,5 +1,6 @@
 // router.js - Hash-based routing
-import { auth } from "./services/firebase.js";
+import { getFirebaseAuth } from "./services/firebase.js";
+import { onAuthStateChanged } from "firebase/auth";
 import { loadDashboardView } from './views/dashboard.js';
 import { loadOperatorsView } from './views/operators.js';
 import { loadReportsView } from './views/reports.js';
@@ -49,49 +50,32 @@ export function initializeRouter(container, isConnected = false) {
       if (window.location.hash.substring(1) !== route) {
         window.location.hash = route;
       }
-      
+
       isNavigating = false;
     }
   }
 
-  function setActiveTab(route) {
-    navigateTo(route);
-  }
-
-  // Handle initial load and hash changes
-  function handleRouteChange() {
+  // Handle browser back/forward
+  window.addEventListener('hashchange', () => {
     const route = getCurrentRoute();
     navigateTo(route);
+  });
+
+  // Initial route
+  const initialRoute = getCurrentRoute();
+  navigateTo(initialRoute);
+
+  // Set up auth state listener (auth should be initialized by now)
+  const auth = getFirebaseAuth();
+  if (auth) {
+    onAuthStateChanged(auth, (user) => {
+      console.log('Auth state changed:', user ? 'logged in' : 'logged out');
+      // You can add login redirect logic here if needed
+    });
   }
-
-  // Listen for hash changes
-  window.addEventListener('hashchange', handleRouteChange);
-
-  // Handle initial load - load dashboard immediately
-  const currentRoute = getCurrentRoute();
-  navigateTo(currentRoute);
 
   return {
-    getCurrentRoute,
     navigateTo,
-    setActiveTab,
-    routes: Object.keys(routes)
+    getCurrentRoute
   };
 }
-
-function renderApp() {
-  const container = document.getElementById("app");
-  if (!auth.currentUser) {
-    renderLogin(container, () => renderApp());
-    return;
-  }
-  // Example: render dashboard by default, or use your routing logic
-  loadDashboardView(container);
-  // ...add your sidebar/header logic here...
-}
-
-auth.onAuthStateChanged(() => {
-  renderApp();
-});
-
-window.addEventListener("DOMContentLoaded", renderApp);

@@ -1,58 +1,44 @@
 // firebase.js - Firebase initialization
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
-import { getDatabase } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js';
+import { initializeApp } from 'firebase/app';
+import { getDatabase } from 'firebase/database';
+import { getAuth } from 'firebase/auth';
 
 let firebaseApp = null;
 let database = null;
+let auth = null;
 
-// Load environment variables from global window object (set by server)
+// Load environment variables from Vite's import.meta.env
 function loadEnv() {
-  // Try to get from window object first (if provided by server)
-  if (window.firebaseConfig) {
-    console.log('Firebase config loaded from window object');
-    return window.firebaseConfig;
-  }
-  
-  console.warn('Firebase config not found in window object');
-  // Fallback - this will be replaced by actual values
   return {
-    VITE_FIREBASE_API_KEY: "",
-    VITE_FIREBASE_AUTH_DOMAIN: "",
-    VITE_FIREBASE_DATABASE_URL: "",
-    VITE_FIREBASE_PROJECT_ID: "",
-    VITE_FIREBASE_STORAGE_BUCKET: "",
-    VITE_FIREBASE_MESSAGING_SENDER_ID: "",
-    VITE_FIREBASE_APP_ID: ""
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID
   };
 }
 
 export async function initializeFirebase() {
   if (firebaseApp) return firebaseApp;
 
-  const env = loadEnv();
+  const config = loadEnv();
 
   // Validate that we have actual credentials
-  if (!env.VITE_FIREBASE_API_KEY || env.VITE_FIREBASE_API_KEY === "demo_api_key" || env.VITE_FIREBASE_API_KEY === "") {
-    const errorMsg = 'Firebase configuration not loaded. Please ensure server provides configuration with valid API key.';
+  if (!config.apiKey) {
+    const errorMsg = 'Firebase configuration not loaded. Please check your .env file.';
     console.error(errorMsg);
-    console.error('Loaded config:', env);
+    console.error('Loaded config:', config);
     throw new Error(errorMsg);
   }
 
-  const config = {
-    apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-    databaseURL: env.VITE_FIREBASE_DATABASE_URL,
-    projectId: env.VITE_FIREBASE_PROJECT_ID,
-    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    appId: env.VITE_FIREBASE_APP_ID
-  };
-
   try {
     console.log('Initializing Firebase with project:', config.projectId);
+    console.log('Database URL:', config.databaseURL);
     firebaseApp = initializeApp(config);
     database = getDatabase(firebaseApp);
+    auth = getAuth(firebaseApp);
     console.log('✅ Firebase initialized successfully for project:', config.projectId);
     return firebaseApp;
   } catch (error) {
@@ -68,3 +54,10 @@ export function getFirebaseApp() {
 export function getFirebaseDatabase() {
   return database;
 }
+
+export function getFirebaseAuth() {
+  return auth;
+}
+
+// Export auth and database directly for convenience
+export { auth, database };
