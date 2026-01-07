@@ -6,11 +6,12 @@ import { loadOperatorsView } from './views/operators.js';
 import { loadReportsView } from './views/reports.js';
 import { loadAdminView } from './views/admin.js';
 import { loadSettingsView } from './views/settings.js';
+import { loadIssueDetailView } from './views/issueDetail.js';
 import renderLogin from "./views/login.js";
 
 export function initializeRouter(container, isConnected = false) {
   const routes = {
-    dashboard: (container) => loadDashboardView(container, isConnected),
+    dashboard: (container) => loadDashboardView(container, isConnected, router),
     operators: (container) => loadOperatorsView(container, isConnected),
     reports: (container) => loadReportsView(container, isConnected),
     admin: (container) => loadAdminView(container, isConnected),
@@ -21,15 +22,45 @@ export function initializeRouter(container, isConnected = false) {
   let isNavigating = false;
 
   function getCurrentRoute() {
-    const hash = window.location.hash.substring(1); // Remove #
+    const hash = window.location.hash.substring(1);
+    // Check if it's an issue detail route
+    if (hash.startsWith('issue/')) {
+      return 'issue';
+    }
     return routes[hash] ? hash : 'dashboard';
   }
 
-  function navigateTo(route) {
+  function navigateTo(route, params = {}) {
+    // Handle issue detail route
+    if (route.startsWith('issue/')) {
+      const issueId = route.split('/')[1];
+      if (isNavigating) return;
+      isNavigating = true;
+
+      if (currentCleanup) {
+        currentCleanup();
+        currentCleanup = null;
+      }
+
+      console.log(`Navigating to issue: ${issueId}`);
+      loadIssueDetailView(container, issueId, router);
+
+      if (container._cleanup) {
+        currentCleanup = container._cleanup;
+      }
+
+      if (window.location.hash.substring(1) !== route) {
+        window.location.hash = route;
+      }
+
+      isNavigating = false;
+      return;
+    }
+
+    // Handle normal routes
     if (routes[route] && !isNavigating) {
       isNavigating = true;
       
-      // Cleanup previous view
       if (currentCleanup) {
         currentCleanup();
         currentCleanup = null;
@@ -37,16 +68,13 @@ export function initializeRouter(container, isConnected = false) {
 
       console.log(`Navigating to route: ${route}`);
       
-      // Load new view
       const loadView = routes[route];
       loadView(container);
 
-      // Store cleanup function if available
       if (container._cleanup) {
         currentCleanup = container._cleanup;
       }
 
-      // Only set hash if not already set
       if (window.location.hash.substring(1) !== route) {
         window.location.hash = route;
       }
@@ -55,27 +83,38 @@ export function initializeRouter(container, isConnected = false) {
     }
   }
 
+  const router = {
+    navigateTo,
+    getCurrentRoute
+  };
+
   // Handle browser back/forward
   window.addEventListener('hashchange', () => {
-    const route = getCurrentRoute();
-    navigateTo(route);
+    const hash = window.location.hash.substring(1);
+    if (hash.startsWith('issue/')) {
+      navigateTo(hash);
+    } else {
+      const route = getCurrentRoute();
+      navigateTo(route);
+    }
   });
 
   // Initial route
-  const initialRoute = getCurrentRoute();
-  navigateTo(initialRoute);
+  const initialHash = window.location.hash.substring(1);
+  if (initialHash.startsWith('issue/')) {
+    navigateTo(initialHash);
+  } else {
+    const initialRoute = getCurrentRoute();
+    navigateTo(initialRoute);
+  }
 
-  // Set up auth state listener (auth should be initialized by now)
+  // Set up auth state listener
   const auth = getFirebaseAuth();
   if (auth) {
     onAuthStateChanged(auth, (user) => {
       console.log('Auth state changed:', user ? 'logged in' : 'logged out');
-      // You can add login redirect logic here if needed
     });
   }
 
-  return {
-    navigateTo,
-    getCurrentRoute
-  };
+  return router;
 }

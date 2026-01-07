@@ -3,7 +3,7 @@ import { createIcon } from '../utils/icons.js';
 import { getFirebaseAuth } from "../services/firebase.js";
 import { signOut } from "firebase/auth";
 
-export function createHeader(router) {
+export function createHeader(router, user = null) {
   const header = document.createElement('header');
   header.className = 'header';
 
@@ -47,11 +47,28 @@ export function createHeader(router) {
 
   const avatar = document.createElement('div');
   avatar.className = 'avatar';
-  avatar.textContent = 'AD';
+  
+  // Extract initials from user email
+  let initials = 'AD';
+  if (user && user.email) {
+    const emailName = user.email.split('@')[0];
+    initials = emailName.substring(0, 2).toUpperCase();
+  }
+  avatar.textContent = initials;
 
   const userName = document.createElement('span');
   userName.className = 'name';
-  userName.textContent = 'Admin';
+  
+  // Format user name from email
+  if (user && user.email) {
+    const emailName = user.email.split('@')[0];
+    userName.textContent = emailName
+      .split('.')
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  } else {
+    userName.textContent = 'Admin';
+  }
 
   const logoutBtn = document.createElement('button');
   logoutBtn.className = 'icon-btn';
@@ -63,7 +80,6 @@ export function createHeader(router) {
       try {
         await signOut(auth);
         console.log('User signed out');
-        // Optionally redirect to login
         window.location.reload();
       } catch (error) {
         console.error('Error signing out:', error);

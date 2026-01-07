@@ -1,18 +1,7 @@
 // sidebar.js - Sidebar component
 import { createIcon } from '../utils/icons.js';
 
-const DEPARTMENTS = [
-  "Waste & Sanitation",
-  "Water & Drainage",
-  "Roads & Infrastructure",
-  "Electricity & Lighting",
-  "Traffic & Civic Discipline",
-  "Health & Environment",
-  "Stray Animals",
-  "Emergency Issues"
-];
-
-export function createSidebar() {
+export function createSidebar(user = null) {
   let isOpen = false;
   let currentRoute = window.location.hash.substring(1) || 'dashboard';
 
@@ -93,27 +82,41 @@ export function createSidebar() {
     menu.appendChild(menuItem);
   });
 
-  // Footer
+  // Footer with user info
   const footer = document.createElement('div');
   footer.className = 'sidebar-footer';
 
   const userInfo = document.createElement('div');
   userInfo.className = 'user-info';
 
+  // Extract user name from email or use default
+  let userName = 'Admin User';
+  let userEmail = '';
+  if (user && user.email) {
+    userEmail = user.email;
+    // Get name from email (before @)
+    const emailName = user.email.split('@')[0];
+    // Capitalize and format name
+    userName = emailName
+      .split('.')
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  }
+
   const avatar = document.createElement('img');
-  avatar.src = 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin';
-  avatar.alt = 'Admin';
+  avatar.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`;
+  avatar.alt = userName;
 
   const details = document.createElement('div');
   details.className = 'details';
 
   const name = document.createElement('p');
   name.className = 'name';
-  name.textContent = 'P. Binod';
+  name.textContent = userName;
 
   const role = document.createElement('p');
   role.className = 'role';
-  role.textContent = 'Super Admin';
+  role.textContent = 'Admin';
 
   details.appendChild(name);
   details.appendChild(role);
