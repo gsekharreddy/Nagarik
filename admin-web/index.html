@@ -11,39 +11,6 @@
 </head>
 <body>
   <div id="app"></div>
-  <!-- Firebase App (core) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-    // Your Firebase config
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_AUTH_DOMAIN",
-      databaseURL: "YOUR_DATABASE_URL",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_STORAGE_BUCKET",
-      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    // Initialize Firebase
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const auth = getAuth(app);
-
-    // Now you can use db, ref, onValue, update, auth, etc. here
-    // Or attach them to window for use in other scripts:
-    window.firebaseDb = db;
-    window.firebaseRef = ref;
-    window.firebaseOnValue = onValue;
-    window.firebaseUpdate = update;
-    window.firebaseAuth = auth;
-    window.firebaseSignInWithEmailAndPassword = signInWithEmailAndPassword;
-    window.firebaseSignOut = signOut;
-    window.firebaseOnAuthStateChanged = onAuthStateChanged;
-  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

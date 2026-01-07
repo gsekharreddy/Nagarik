@@ -1,6 +1,6 @@
 // header.js - Header component
 import { createIcon } from '../utils/icons.js';
-import { auth } from "../services/firebase.js";
+import { getFirebaseAuth } from "../services/firebase.js";
 import { signOut } from "firebase/auth";
 
 export function createHeader(router) {
@@ -11,19 +11,8 @@ export function createHeader(router) {
   left.className = 'left';
 
   const menuBtn = document.createElement('button');
-  menuBtn.className = 'menu-btn';
+  menuBtn.className = 'menu-btn sidebar-toggle';
   menuBtn.innerHTML = createIcon('menu');
-  menuBtn.addEventListener('click', () => {
-    // This will be handled by the sidebar
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebar) {
-      sidebar.classList.toggle('open');
-      const overlay = document.querySelector('.mobile-overlay');
-      if (overlay) {
-        overlay.classList.toggle('hidden');
-      }
-    }
-  });
 
   const title = document.createElement('h1');
   title.className = 'title';
@@ -50,60 +39,66 @@ export function createHeader(router) {
   search.appendChild(searchInput);
 
   const notificationBtn = document.createElement('button');
-  notificationBtn.className = 'notification-btn';
+  notificationBtn.className = 'icon-btn';
   notificationBtn.innerHTML = createIcon('bell');
 
-  const badge = document.createElement('span');
-  badge.className = 'badge';
-  notificationBtn.appendChild(badge);
+  const userMenu = document.createElement('div');
+  userMenu.className = 'user-menu';
 
-  const divider = document.createElement('div');
-  divider.className = 'divider';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = 'AD';
 
-  const generateBtn = document.createElement('button');
-  generateBtn.className = 'generate-btn';
-  generateBtn.textContent = 'Generate Report';
+  const userName = document.createElement('span');
+  userName.className = 'name';
+  userName.textContent = 'Admin';
 
   const logoutBtn = document.createElement('button');
-  logoutBtn.id = 'logout-btn';
-  logoutBtn.textContent = 'Logout';
-  logoutBtn.addEventListener('click', () => signOut(auth));
+  logoutBtn.className = 'icon-btn';
+  logoutBtn.innerHTML = createIcon('log-out');
+  logoutBtn.title = 'Logout';
+  logoutBtn.addEventListener('click', async () => {
+    const auth = getFirebaseAuth();
+    if (auth) {
+      try {
+        await signOut(auth);
+        console.log('User signed out');
+        // Optionally redirect to login
+        window.location.reload();
+      } catch (error) {
+        console.error('Error signing out:', error);
+      }
+    }
+  });
+
+  userMenu.appendChild(avatar);
+  userMenu.appendChild(userName);
 
   right.appendChild(search);
   right.appendChild(notificationBtn);
-  right.appendChild(divider);
-  right.appendChild(generateBtn);
+  right.appendChild(userMenu);
   right.appendChild(logoutBtn);
 
   header.appendChild(left);
   header.appendChild(right);
 
-  // Update title on route change
-  function updateTitle(route) {
-    title.textContent = getTitleForRoute(route);
-  }
+  // Update title when route changes
+  const updateTitle = () => {
+    title.textContent = getTitleForRoute(router.getCurrentRoute());
+  };
 
-  // Listen for route changes
-  window.addEventListener('hashchange', () => {
-    updateTitle(router.getCurrentRoute());
-  });
+  window.addEventListener('hashchange', updateTitle);
 
   return header;
 }
 
 function getTitleForRoute(route) {
-  switch (route) {
-    case 'dashboard':
-      return 'Overview';
-    case 'operators':
-      return "Operator's Directory";
-    case 'reports':
-      return 'Civic Reports';
-    case 'admin':
-      return 'Administration';
-    case 'settings':
-      return 'Settings';
-    default:
-      return 'Overview';
-  }
+  const titles = {
+    dashboard: 'Dashboard',
+    operators: 'Operator Management',
+    reports: 'Reports & Analytics',
+    admin: 'Admin Panel',
+    settings: 'Settings'
+  };
+  return titles[route] || 'Dashboard';
 }
